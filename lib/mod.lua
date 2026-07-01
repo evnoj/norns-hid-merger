@@ -1,12 +1,16 @@
+local Hid = require 'core/hid'
+
 local function hid_merger_init()
     local merge_patterns = {
         {
             pattern = "Kensington SlimBlade Pro",
-            name = "slimblade trackball"
+            name = "slimblade trackball",
+            mouse_only = true
         },
         {
             pattern = "Endgame",
-            name = "endgame trackball"
+            name = "endgame trackball",
+            mouse_only = true
         }
     }
 
@@ -15,8 +19,10 @@ local function hid_merger_init()
 
     local orig_add = _norns.hid.add
     _norns.hid.add = function(id, name, types, codes, dev, guid)
+        local matched
         for _,v in ipairs(merge_patterns) do
             if name:match(v.pattern) then
+                matched = v
                 name = v.name
                 if name_to_primary_id[name] then
                     secondary_id_to_primary_id[id] = name_to_primary_id[name]
@@ -29,6 +35,14 @@ local function hid_merger_init()
         end
 
         orig_add(id, name, types, codes, dev, guid)
+
+        if matched and matched.mouse_only then
+            local d = Hid.devices[id]
+            if d then
+                d.is_ascii_keyboard = false
+                d.is_gamepad = false
+            end
+        end
     end
 
     local orig_remove = _norns.hid.remove
